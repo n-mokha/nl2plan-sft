@@ -1,0 +1,25 @@
+# Model weights — too large for GitHub (use HuggingFace Hub or DVC for these)
+training/adapters/
+training/merged_bf16/
+training/gguf/
+
+# Claude Code local settings
+.claude/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# macOS
+.DS_Store
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# HuggingFace cache
+.cache/

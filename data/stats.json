@@ -1,0 +1,79 @@
+{
+  "total": 488,
+  "train_count": 400,
+  "eval_domain_count": 88,
+  "train_ratio": 0.82,
+  "avg_steps_per_plan": 1.26,
+  "max_steps": 4,
+  "tool_type_distribution": {
+    "REST_API": 452,
+    "SQL": 164
+  },
+  "edge_type_distribution": {
+    "multistep_dep": 32,
+    "sparse_optional": 40,
+    "param_trap": 48,
+    "ambiguous_intent": 36
+  },
+  "category_distribution": {
+    "activity_monitoring_sql": {
+      "train": 25,
+      "eval": 3
+    },
+    "edge_ambiguous": {
+      "train": 25,
+      "eval": 11
+    },
+    "edge_multistep_dep": {
+      "train": 24,
+      "eval": 8
+    },
+    "edge_param_trap": {
+      "train": 39,
+      "eval": 9
+    },
+    "edge_sparse_optional": {
+      "train": 37,
+      "eval": 3
+    },
+    "mixed_sql_rest": {
+      "train": 46,
+      "eval": 10
+    },
+    "order_analytics_sql": {
+      "train": 53,
+      "eval": 11
+    },
+    "rest_crm_ticket": {
+      "train": 37,
+      "eval": 11
+    },
+    "rest_crm_user": {
+      "train": 47,
+      "eval": 13
+    },
+    "rest_notification": {
+      "train": 31,
+      "eval": 5
+    },
+    "user_analytics_sql": {
+      "train": 36,
+      "eval": 4
+    }
+  },
+  "complexity_distribution": {
+    "1": {
+      "train": 310,
+      "eval": 62
+    },
+    "2": {
+      "train": 62,
+      "eval": 18
+    },
+    "3": {
+      "train": 28,
+      "eval": 8
+    }
+  },
+  "bfcl_hf_eval_count": 700
+}

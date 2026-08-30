@@ -1,0 +1,49 @@
+# MLX-LM QLoRA training configuration for Qwen2.5-3B-Instruct
+# Run with: python -m mlx_lm lora -c training/mlx_config.yaml
+
+model: Qwen/Qwen2.5-3B-Instruct
+train: true
+data: data                       # expects data/train.jsonl + data/valid.jsonl
+fine_tune_type: lora
+
+# Optimizer — adamw is the Apple Silicon equivalent of paged_adamw_8bit
+optimizer: adamw
+optimizer_config:
+  adamw:
+    weight_decay: 0.01
+
+# Learning rate with cosine warmup
+learning_rate: 0.0002
+lr_schedule:
+  name: cosine_decay
+  arguments: [0.0002, 1000]
+  warmup: 50
+
+# LoRA adapter configuration
+# num_layers: -1 applies LoRA to ALL transformer blocks
+# keys not specified → auto-detects all linear layers:
+#   q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj (7 layers)
+num_layers: -1
+lora_parameters:
+  rank: 16
+  scale: 2.0                     # scale = alpha / rank = 32 / 16
+  dropout: 0.05
+
+# Training loop
+batch_size: 4
+grad_accumulation_steps: 4       # effective batch = 4 × 4 = 16
+iters: 1000
+max_seq_length: 2048
+grad_checkpoint: true            # reduces peak memory on M5 Pro
+
+# Checkpointing
+adapter_path: training/adapters
+save_every: 100
+
+# Evaluation during training
+val_batches: 10
+steps_per_report: 10
+steps_per_eval: 100
+
+# Reproducibility
+seed: 42

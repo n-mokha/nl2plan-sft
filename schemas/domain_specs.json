@@ -1,0 +1,162 @@
+{
+  "sql_schema": {
+    "database_name": "enterprise_db",
+    "tables": {
+      "users": {
+        "columns": {
+          "user_id": {"type": "INTEGER", "primary_key": true, "auto_increment": true},
+          "email": {"type": "VARCHAR(255)", "nullable": false, "unique": true},
+          "full_name": {"type": "VARCHAR(255)", "nullable": false},
+          "status": {"type": "ENUM('active','inactive','suspended')", "default": "active"},
+          "created_at": {"type": "TIMESTAMP", "default": "CURRENT_TIMESTAMP"},
+          "updated_at": {"type": "TIMESTAMP", "nullable": true}
+        },
+        "indexes": ["email", "status"]
+      },
+      "orders": {
+        "columns": {
+          "order_id": {"type": "INTEGER", "primary_key": true, "auto_increment": true},
+          "user_id": {"type": "INTEGER", "foreign_key": "users.user_id", "nullable": false},
+          "status": {"type": "ENUM('pending','processing','shipped','delivered','cancelled')", "default": "pending"},
+          "total_amount": {"type": "DECIMAL(10,2)", "nullable": false},
+          "item_count": {"type": "INTEGER", "nullable": false},
+          "created_at": {"type": "TIMESTAMP", "default": "CURRENT_TIMESTAMP"},
+          "updated_at": {"type": "TIMESTAMP", "nullable": true}
+        },
+        "indexes": ["user_id", "status", "created_at"]
+      },
+      "activity_logs": {
+        "columns": {
+          "log_id": {"type": "BIGINT", "primary_key": true, "auto_increment": true},
+          "user_id": {"type": "INTEGER", "foreign_key": "users.user_id", "nullable": false},
+          "event_type": {"type": "VARCHAR(100)", "nullable": false},
+          "event_payload": {"type": "JSON", "nullable": true},
+          "ip_address": {"type": "VARCHAR(45)", "nullable": true},
+          "created_at": {"type": "TIMESTAMP", "default": "CURRENT_TIMESTAMP"}
+        },
+        "indexes": ["user_id", "event_type", "created_at"]
+      }
+    }
+  },
+  "microservices": {
+    "crm_service": {
+      "base_url": "http://crm-service.internal/api/v1",
+      "description": "Manages users, accounts, and support tickets",
+      "endpoints": {
+        "GET /users": {
+          "description": "List users with optional filters",
+          "parameters": {
+            "status": {"type": "string", "enum": ["active", "inactive", "suspended"], "required": false},
+            "page": {"type": "integer", "default": 1, "required": false},
+            "limit": {"type": "integer", "default": 20, "max": 100, "required": false}
+          },
+          "response": {"schema": "UserListResponse"}
+        },
+        "GET /users/{user_id}": {
+          "description": "Fetch a single user by ID",
+          "path_params": {
+            "user_id": {"type": "integer", "required": true}
+          },
+          "parameters": {},
+          "response": {"schema": "UserResponse"}
+        },
+        "POST /users": {
+          "description": "Create a new user account",
+          "body": {
+            "email": {"type": "string", "format": "email", "required": true},
+            "full_name": {"type": "string", "required": true},
+            "status": {"type": "string", "enum": ["active", "inactive"], "default": "active"}
+          },
+          "response": {"schema": "UserResponse"}
+        },
+        "PUT /users/{user_id}": {
+          "description": "Update user fields",
+          "path_params": {
+            "user_id": {"type": "integer", "required": true}
+          },
+          "body": {
+            "full_name": {"type": "string", "required": false},
+            "status": {"type": "string", "enum": ["active", "inactive", "suspended"], "required": false}
+          },
+          "response": {"schema": "UserResponse"}
+        },
+        "DELETE /users/{user_id}": {
+          "description": "Soft-delete a user account",
+          "path_params": {
+            "user_id": {"type": "integer", "required": true}
+          },
+          "parameters": {},
+          "response": {"schema": "DeleteConfirmation"}
+        },
+        "GET /tickets": {
+          "description": "List support tickets with optional filters",
+          "parameters": {
+            "user_id": {"type": "integer", "required": false},
+            "status": {"type": "string", "enum": ["open", "in_progress", "resolved", "closed"], "required": false},
+            "priority": {"type": "string", "enum": ["low", "medium", "high", "critical"], "required": false},
+            "page": {"type": "integer", "default": 1, "required": false},
+            "limit": {"type": "integer", "default": 20, "required": false}
+          },
+          "response": {"schema": "TicketListResponse"}
+        },
+        "POST /tickets": {
+          "description": "Open a new support ticket",
+          "body": {
+            "user_id": {"type": "integer", "required": true},
+            "subject": {"type": "string", "required": true},
+            "description": {"type": "string", "required": true},
+            "priority": {"type": "string", "enum": ["low", "medium", "high", "critical"], "default": "medium"}
+          },
+          "response": {"schema": "TicketResponse"}
+        },
+        "PUT /tickets/{ticket_id}": {
+          "description": "Update ticket status or priority",
+          "path_params": {
+            "ticket_id": {"type": "integer", "required": true}
+          },
+          "body": {
+            "status": {"type": "string", "enum": ["open", "in_progress", "resolved", "closed"], "required": false},
+            "priority": {"type": "string", "enum": ["low", "medium", "high", "critical"], "required": false},
+            "resolution_notes": {"type": "string", "required": false}
+          },
+          "response": {"schema": "TicketResponse"}
+        }
+      }
+    },
+    "notification_service": {
+      "base_url": "http://notification-service.internal/api/v1",
+      "description": "Sends transactional email and SMS notifications",
+      "endpoints": {
+        "POST /notifications/email": {
+          "description": "Send a transactional email to one or more recipients",
+          "body": {
+            "to": {"type": "array", "items": {"type": "string", "format": "email"}, "required": true},
+            "subject": {"type": "string", "required": true},
+            "template_id": {"type": "string", "required": true, "description": "Pre-registered template identifier"},
+            "template_vars": {"type": "object", "required": false, "description": "Key-value pairs injected into template"},
+            "cc": {"type": "array", "items": {"type": "string", "format": "email"}, "required": false},
+            "reply_to": {"type": "string", "format": "email", "required": false}
+          },
+          "response": {"schema": "NotificationResponse"}
+        },
+        "POST /notifications/sms": {
+          "description": "Send an SMS message to a phone number",
+          "body": {
+            "to": {"type": "string", "description": "E.164 phone number, e.g. +15550001234", "required": true},
+            "message": {"type": "string", "max_length": 160, "required": true},
+            "sender_id": {"type": "string", "required": false, "description": "Alphanumeric sender ID if carrier supports it"}
+          },
+          "response": {"schema": "NotificationResponse"}
+        },
+        "GET /notifications/{notification_id}/status": {
+          "description": "Poll delivery status of a previously sent notification",
+          "path_params": {
+            "notification_id": {"type": "string", "required": true}
+          },
+          "parameters": {},
+          "response": {"schema": "NotificationStatusResponse"}
+        }
+      }
+    }
+  }
+}
